@@ -1,6 +1,6 @@
 /* OneTrack staff app — keeps the app shell (icon, loading screen) available.
    Your KPI data always comes live from the web app; it is never stored here. */
-var CACHE = 'onetrack-app-v1';
+var CACHE = 'onetrack-app-v2';
 var FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './favicon.png'];
 
 self.addEventListener('install', function (e) {
