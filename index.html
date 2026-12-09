@@ -18,7 +18,20 @@
 <style>
   html,body{margin:0;height:100%;background:#F7F3EC;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
   #bar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:linear-gradient(135deg,#6E0F22 0%,#4A0A17 100%);z-index:2}
-  #app{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;background:#F7F3EC;display:block}
+  :root{--tabH:64px}
+  .pg{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:calc(var(--tabH) + env(safe-area-inset-bottom,0px));width:100%;
+    height:calc(100% - env(safe-area-inset-top,0px) - var(--tabH) - env(safe-area-inset-bottom,0px));border:0;background:#F7F3EC;display:block}
+  .pg.off{visibility:hidden;pointer-events:none}
+  body.solo .pg{bottom:0;height:calc(100% - env(safe-area-inset-top,0px))}
+  #tabs{position:fixed;left:0;right:0;bottom:0;z-index:3;height:calc(var(--tabH) + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);
+    display:flex;background:linear-gradient(135deg,#6E0F22 0%,#4A0A17 100%);border-top:3px solid #C9A646;box-shadow:0 -6px 18px rgba(46,6,16,.25)}
+  body.solo #tabs{display:none}
+  #tabs button{flex:1;border:0;background:none;color:rgba(255,255,255,.62);font:inherit;font-size:12.5px;font-weight:700;letter-spacing:.04em;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:6px 4px}
+  #tabs button i{font-style:normal;font-size:22px;line-height:1;filter:grayscale(.6);opacity:.8}
+  #tabs button.on{color:#F3E2A6}
+  #tabs button.on i{filter:none;opacity:1}
+  #tabs button.on:after{content:"";display:block;width:28px;height:3px;border-radius:3px;background:#E6CF8B;margin-top:2px}
   #splash{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
     background:linear-gradient(170deg,#86152D 0%,#4A0A17 60%,#2E0610 100%);color:#fff;transition:opacity .45s ease}
   #splash img{width:112px;height:112px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
@@ -29,10 +42,10 @@
   #splash .dots span:nth-child(2){animation-delay:.2s} #splash .dots span:nth-child(3){animation-delay:.4s}
   @keyframes d{0%,100%{opacity:.3}50%{opacity:1}}
   #splash.hide{opacity:0;pointer-events:none}
-  #msg{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:6;display:none;background:#fff;color:#2A0A12;border-radius:16px;
+  #msg{position:fixed;left:16px;right:16px;bottom:calc(20px + var(--tabH) + env(safe-area-inset-bottom,0px));z-index:6;display:none;background:#fff;color:#2A0A12;border-radius:16px;
     padding:14px 16px;box-shadow:0 10px 30px rgba(46,6,16,.25);font-size:15px;line-height:1.4}
   #msg button{margin-top:10px;border:0;border-radius:10px;background:#6E0F22;color:#fff;font-weight:700;font-size:15px;padding:10px 16px}
-  #tip{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:4;display:none;align-items:center;gap:12px;
+  #tip{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--tabH) + env(safe-area-inset-bottom,0px));z-index:4;display:none;align-items:center;gap:12px;
     background:#2E0610;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 10px 28px rgba(0,0,0,.35);font-size:14px;line-height:1.35}
   #tip img{width:42px;height:42px;border-radius:10px;flex:0 0 42px}
   #tip .t{flex:1}
@@ -44,7 +57,9 @@
 </head>
 <body>
 <div id="bar"></div>
-<iframe id="app" title="My KPI Progress" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<iframe id="app" class="pg" title="My KPI" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<iframe id="entry" class="pg off" title="Key in Data" referrerpolicy="no-referrer-when-downgrade"></iframe>
+<nav id="tabs"><button type="button" id="tKpi" class="on"><i>📊</i>My KPI</button><button type="button" id="tEntry"><i>📝</i>Key in Data</button></nav>
 
 <div id="splash">
   <img src="icon-512.png" alt="">
@@ -101,11 +116,37 @@ var APP_NAME = 'SH Aman Jaya';
   frame.addEventListener('load', function(){ loaded = true; clearTimeout(slowTimer); msg.style.display = 'none'; hideSplash(); });
   window.addEventListener('online', function(){ if (!loaded) load(); });
 
+  /* ---------- two tabs: My KPI (everyone) and Key in Data (supervisors & manager) ---------- */
+  var entry = document.getElementById('entry'), tKpi = document.getElementById('tKpi'), tEntry = document.getElementById('tEntry');
+  var CE = 'onetrack_canEnter', TAB = 'onetrack_tab';
+  function canEnter(){ try { return localStorage.getItem(CE) !== '0'; } catch(e){ return true; } }
+  function setSolo(){ document.body.classList.toggle('solo', !canEnter()); if (!canEnter()) showTab('kpi'); }
+  function showTab(t){
+    if (t === 'entry' && !canEnter()) t = 'kpi';
+    frame.classList.toggle('off', t !== 'kpi'); entry.classList.toggle('off', t !== 'entry');
+    tKpi.classList.toggle('on', t === 'kpi'); tEntry.classList.toggle('on', t === 'entry');
+    if (t === 'entry' && !entry.getAttribute('src') && /\/exec$/.test(EXEC_URL)) entry.src = EXEC_URL + '?page=entry&app=1&t=' + Date.now();
+    try { localStorage.setItem(TAB, t); } catch(e){}
+  }
+  tKpi.onclick = function(){ showTab('kpi'); };
+  tEntry.onclick = function(){ showTab('entry'); };
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if (!d || typeof d !== 'object' || !/\.googleusercontent\.com$|script\.google\.com$/.test(String(e.origin).replace(/^https:\/\//, ''))) return;
+    if (d.onetrack === 'me') { try { localStorage.setItem(CE, d.canEnter ? '1' : '0'); } catch(x){} setSolo(); }
+    if (d.onetrack === 'logout') { try { localStorage.removeItem(CE); } catch(x){} setSolo(); }
+  });
+  setSolo();
+  try { if (localStorage.getItem(TAB) === 'entry') showTab('entry'); } catch(e){}
+
   /* reload the page when the app comes back after a long time in the background */
   var hiddenAt = 0;
   document.addEventListener('visibilitychange', function(){
     if (document.hidden) { hiddenAt = Date.now(); return; }
-    if (hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000) { splash.classList.remove('hide'); load(); }
+    if (hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000) {
+      splash.classList.remove('hide'); load();
+      if (entry.getAttribute('src')) entry.src = EXEC_URL + '?page=entry&app=1&t=' + Date.now();
+    }
   });
 
   /* ---------- "Add to Home Screen" tip (only in the browser, not in the app) ---------- */
