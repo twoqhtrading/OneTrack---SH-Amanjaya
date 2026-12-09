@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- onetrack-staff-app -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>SH Aman Jaya</title>
+<meta name="apple-mobile-web-app-title" content="SH Aman Jaya">
+<meta name="application-name" content="SH Aman Jaya">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5A0C1B">
+<meta name="description" content="OneTrack — my KPI progress, SHELL AMAN JAYA">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  html,body{margin:0;height:100%;background:#F7F3EC;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+  #bar{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top,0px);background:linear-gradient(135deg,#6E0F22 0%,#4A0A17 100%);z-index:2}
+  #app{position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);bottom:0;width:100%;height:calc(100% - env(safe-area-inset-top,0px));border:0;background:#F7F3EC;display:block}
+  #splash{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    background:linear-gradient(170deg,#86152D 0%,#4A0A17 60%,#2E0610 100%);color:#fff;transition:opacity .45s ease}
+  #splash img{width:112px;height:112px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  #splash b{font-size:22px;font-weight:800;letter-spacing:.02em;margin-top:6px}
+  #splash i{font-style:normal;font-size:13px;font-weight:700;letter-spacing:.3em;color:#E6CF8B}
+  #splash .dots{display:flex;gap:7px;margin-top:18px}
+  #splash .dots span{width:8px;height:8px;border-radius:50%;background:#E6CF8B;opacity:.3;animation:d 1.2s infinite}
+  #splash .dots span:nth-child(2){animation-delay:.2s} #splash .dots span:nth-child(3){animation-delay:.4s}
+  @keyframes d{0%,100%{opacity:.3}50%{opacity:1}}
+  #splash.hide{opacity:0;pointer-events:none}
+  #msg{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:6;display:none;background:#fff;color:#2A0A12;border-radius:16px;
+    padding:14px 16px;box-shadow:0 10px 30px rgba(46,6,16,.25);font-size:15px;line-height:1.4}
+  #msg button{margin-top:10px;border:0;border-radius:10px;background:#6E0F22;color:#fff;font-weight:700;font-size:15px;padding:10px 16px}
+  #tip{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:4;display:none;align-items:center;gap:12px;
+    background:#2E0610;color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 10px 28px rgba(0,0,0,.35);font-size:14px;line-height:1.35}
+  #tip img{width:42px;height:42px;border-radius:10px;flex:0 0 42px}
+  #tip .t{flex:1}
+  #tip b{color:#E6CF8B}
+  #tip .x{flex:0 0 auto;border:0;background:rgba(255,255,255,.12);color:#fff;width:30px;height:30px;border-radius:50%;font-size:16px;line-height:30px;padding:0}
+  #tip .go{flex:0 0 auto;border:0;background:linear-gradient(180deg,#F3E2A6,#C9A646);color:#3E0812;font-weight:800;border-radius:10px;padding:9px 12px;font-size:14px}
+  .sh{display:inline-block;width:18px;height:18px;vertical-align:-3px}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<iframe id="app" title="My KPI Progress" referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+<div id="splash">
+  <img src="icon-512.png" alt="">
+  <b>SH Aman Jaya</b>
+  <i>ONETRACK</i>
+  <div class="dots"><span></span><span></span><span></span></div>
+</div>
+<div id="msg"></div>
+<div id="tip"></div>
+
+<script>
+/* ============================================================
+   OneTrack staff app — SHELL AMAN JAYA
+   The only line you may need to change: your Web app link (ends with /exec)
+   ============================================================ */
+var EXEC_URL = 'PASTE_YOUR_WEB_APP_LINK_HERE';
+var APP_NAME = 'SH Aman Jaya';
+
+(function(){
+  var frame = document.getElementById('app'), splash = document.getElementById('splash'),
+      msg = document.getElementById('msg'), tip = document.getElementById('tip');
+  var standalone = (window.navigator.standalone === true) ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/.test(ua);
+  var loaded = false, t0 = Date.now(), slowTimer;
+
+  function hideSplash(){ var wait = Math.max(0, 700 - (Date.now() - t0)); setTimeout(function(){ splash.classList.add('hide'); }, wait); }
+  function show(html, btn, fn){
+    msg.innerHTML = html + (btn ? '<br><button type="button">' + btn + '</button>' : '');
+    msg.style.display = 'block';
+    var b = msg.querySelector('button'); if (b) b.onclick = fn;
+  }
+  function load(){
+    msg.style.display = 'none';
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(EXEC_URL)){
+      splash.classList.add('hide');
+      show('⚙️ <b>Almost ready.</b><br>Open index.html on GitHub and paste your Web app link (ends with /exec) in the EXEC_URL line.');
+      return;
+    }
+    if (!navigator.onLine){
+      splash.classList.add('hide');
+      show('📶 <b>No internet connection.</b><br>Please turn on mobile data or Wi-Fi.', 'Try again', load);
+      return;
+    }
+    loaded = false; t0 = Date.now();
+    frame.src = EXEC_URL + '?page=staff&app=1&t=' + Date.now();
+    clearTimeout(slowTimer);
+    slowTimer = setTimeout(function(){
+      if (!loaded) show('⏳ The connection is slow. Please wait a little longer…', 'Reload', load);
+    }, 20000);
+  }
+  frame.addEventListener('load', function(){ loaded = true; clearTimeout(slowTimer); msg.style.display = 'none'; hideSplash(); });
+  window.addEventListener('online', function(){ if (!loaded) load(); });
+
+  /* reload the page when the app comes back after a long time in the background */
+  var hiddenAt = 0;
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000) { splash.classList.remove('hide'); load(); }
+  });
+
+  /* ---------- "Add to Home Screen" tip (only in the browser, not in the app) ---------- */
+  var KEY = 'onetrack_tip_closed';
+  function tipClosed(){ try { return Date.now() - Number(localStorage.getItem(KEY) || 0) < 3 * 24 * 3600 * 1000; } catch(e){ return false; } }
+  function closeTip(){ tip.style.display = 'none'; try { localStorage.setItem(KEY, String(Date.now())); } catch(e){} }
+  var shareIcon = '<svg class="sh" viewBox="0 0 24 24" fill="none" stroke="#E6CF8B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+  function showTip(html, btn, fn){
+    tip.innerHTML = '<img src="icon-192.png" alt=""><div class="t">' + html + '</div>' +
+      (btn ? '<button class="go" type="button">' + btn + '</button>' : '') + '<button class="x" type="button" aria-label="Close">✕</button>';
+    tip.style.display = 'flex';
+    tip.querySelector('.x').onclick = closeTip;
+    if (btn) tip.querySelector('.go').onclick = fn;
+  }
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault(); deferred = e;
+    if (!standalone && !tipClosed()) showTip('Install <b>' + APP_NAME + '</b> on your phone for quick access.', 'Install', function(){
+      deferred.prompt(); deferred.userChoice.then(function(){ tip.style.display = 'none'; deferred = null; });
+    });
+  });
+  window.addEventListener('appinstalled', function(){ tip.style.display = 'none'; });
+  setTimeout(function(){
+    if (standalone || tipClosed() || deferred) return;
+    if (isIOS) showTip('Add this app to your Home Screen: tap ' + shareIcon + ' <b>Share</b>, then <b>Add to Home Screen</b>.');
+    else if (isAndroid) showTip('Add this app to your phone: tap <b>⋮</b> (top right), then <b>Add to Home screen</b> or <b>Install app</b>.');
+  }, 4000);
+
+  if ('serviceWorker' in navigator) { window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); }); }
+  load();
+})();
+</script>
+</body>
+</html>
